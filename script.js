@@ -1,161 +1,139 @@
 let array = [];
 let isRunning = false;
 let currentAlgo = "";
+const speedInput = document.getElementById('speed');
 
-const descriptions = {
-    'bubble': "Repeatedly steps through the list, compares adjacent elements and swaps them if they are in the wrong order.",
-    'quick': "A Divide and Conquer algorithm. It picks an element as 'pivot' and partitions the array around it.",
-    'linear': "Checks every element in the list sequentially until the match is found.",
-    'binary': "Finds the position of a target value within a SORTED array by repeatedly dividing the search interval in half."
-};
+// --- BACKGROUND ANIMATION ---
+const bg = document.getElementById('bg-canvas');
+const ctx = bg.getContext('2d');
+bg.width = window.innerWidth; bg.height = window.innerHeight;
 
-function showHome() {
-    isRunning = false;
-    document.getElementById('home-screen').classList.remove('hidden');
-    document.getElementById('lab-screen').classList.add('hidden');
+function drawBg() {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.1)";
+    ctx.fillRect(0,0,bg.width, bg.height);
+    ctx.fillStyle = "#1e293b";
+    for(let i=0; i<20; i++) {
+        ctx.beginPath();
+        ctx.arc(Math.random()*bg.width, Math.random()*bg.height, 1, 0, Math.PI*2);
+        ctx.fill();
+    }
+    requestAnimationFrame(drawBg);
 }
+drawBg();
 
-function switchToLab(algo) {
-    currentAlgo = algo;
-    isRunning = false;
-    document.getElementById('home-screen').classList.add('hidden');
-    document.getElementById('lab-screen').classList.remove('hidden');
-    document.getElementById('current-algo-name').innerText = algo.toUpperCase();
-    document.getElementById('algo-description').innerText = descriptions[algo];
-    
-    // Set Complexities
-    const specs = {
-        'bubble': {t: "O(n²)", s: "O(1)"},
-        'quick': {t: "O(n log n)", s: "O(log n)"},
-        'linear': {t: "O(n)", s: "O(1)"},
-        'binary': {t: "O(log n)", s: "O(1)"}
-    };
-    document.getElementById('time-comp').innerText = specs[algo].t;
-    document.getElementById('space-comp').innerText = specs[algo].s;
-    
-    generateArray();
+// --- ALGO LOGIC ---
+const sleep = () => new Promise(r => setTimeout(r, 500 - speedInput.value));
+
+async function log(m) {
+    const l = document.getElementById('log-content');
+    l.innerHTML = `<div>> ${m}</div>` + l.innerHTML;
 }
 
 function generateArray() {
-    array = [];
-    const container = document.getElementById('container');
+    array = Array.from({length: 15}, () => Math.floor(Math.random() * 80) + 10);
+    renderBars();
+}
+
+function renderBars() {
+    const container = document.getElementById('array-container');
     container.innerHTML = "";
-    for (let i = 0; i < 20; i++) {
-        let val = Math.floor(Math.random() * 90) + 10;
-        array.push(val);
-        const bar = document.createElement("div");
-        bar.className = "bar";
-        bar.id = `bar-${i}`;
+    array.forEach((val, i) => {
+        const bar = document.createElement('div');
+        bar.className = 'bar';
         bar.style.height = `${val * 3}px`;
-        bar.innerText = val;
+        bar.id = `bar-${i}`;
         container.appendChild(bar);
-    }
-    if (currentAlgo === 'binary') array.sort((a,b) => a-b); // Binary search needs sorted array
-    updateBars();
+    });
 }
-
-function updateBars() {
-    const bars = document.getElementsByClassName('bar');
-    for(let i=0; i<array.length; i++) {
-        bars[i].style.height = `${array[i] * 3}px`;
-        bars[i].innerText = array[i];
-        bars[i].style.backgroundColor = "#2563eb";
-    }
-}
-
-async function log(msg) {
-    const logContent = document.getElementById('log-content');
-    logContent.innerHTML += `> ${msg}<br>`;
-    logContent.scrollTop = logContent.scrollHeight;
-}
-
-const sleep = () => new Promise(res => setTimeout(res, 500 - document.getElementById('speed').value));
 
 function stopAlgorithm() {
     isRunning = false;
-    document.getElementById('log-content').innerHTML = "Resetting...";
-    generateArray();
-    document.getElementById('start-btn').disabled = false;
+    location.reload(); // Simplest way to kill all async loops safely
+}
+
+// --- BUBBLE SORT (FIXED) ---
+async function bubbleSort() {
+    const bars = document.getElementsByClassName('bar');
+    for(let i=0; i<array.length; i++) {
+        for(let j=0; j<array.length-i-1; j++) {
+            if(!isRunning) return;
+            bars[j].style.background = "orange";
+            if(array[j] > array[j+1]) {
+                await log(`Swapping ${array[j]} and ${array[j+1]}`);
+                [array[j], array[j+1]] = [array[j+1], array[j]];
+                renderBars();
+            }
+            await sleep();
+            bars[j].style.background = "";
+        }
+        bars[array.length-i-1].style.background = "#10b981";
+    }
+}
+
+// --- MERGE SORT (RECURSIVE VISUAL) ---
+async function mergeSort(start = 0, end = array.length - 1) {
+    if(start >= end || !isRunning) return;
+    const mid = Math.floor((start + end) / 2);
+    await mergeSort(start, mid);
+    await mergeSort(mid + 1, end);
+    await merge(start, mid, end);
+}
+
+async function merge(start, mid, end) {
+    let left = array.slice(start, mid + 1);
+    let right = array.slice(mid + 1, end + 1);
+    let i = 0, j = 0, k = start;
+
+    while(i < left.length && j < right.length) {
+        if(!isRunning) return;
+        if(left[i] <= right[j]) {
+            array[k] = left[i++];
+        } else {
+            array[k] = right[j++];
+        }
+        renderBars();
+        document.getElementById(`bar-${k}`).style.background = "yellow";
+        await sleep();
+        k++;
+    }
+    while(i < left.length) array[k++] = left[i++];
+    while(j < right.length) array[k++] = right[j++];
+    renderBars();
+}
+
+// --- NAVIGATION ---
+function switchToLab(algo) {
+    currentAlgo = algo;
+    document.getElementById('home-screen').classList.add('hidden');
+    document.getElementById('lab-screen').classList.remove('hidden');
+    document.getElementById('current-algo-name').innerText = algo.toUpperCase();
+    
+    if(algo === 'bfs' || algo === 'dfs') {
+        document.getElementById('array-container').classList.add('hidden');
+        document.getElementById('graph-canvas').classList.remove('hidden');
+        log("Graph Mode: Nodes are randomly linked.");
+    } else {
+        generateArray();
+    }
 }
 
 async function runAlgorithm() {
     isRunning = true;
-    document.getElementById('start-btn').disabled = true;
-    document.getElementById('log-content').innerHTML = "Starting...<br>";
-    
-    if (currentAlgo === 'bubble') await bubbleSort();
-    if (currentAlgo === 'quick') await quickSort(0, array.length - 1);
-    if (currentAlgo === 'linear') await linearSearch();
-    if (currentAlgo === 'binary') await binarySearch();
-
-    isRunning = false;
-    document.getElementById('start-btn').disabled = false;
-}
-
-// --- QUICK SORT LOGIC ---
-async function quickSort(start, end) {
-    if (start >= end || !isRunning) return;
-    let index = await partition(start, end);
-    await Promise.all([
-        quickSort(start, index - 1),
-        quickSort(index + 1, end)
-    ]);
-}
-
-async function partition(start, end) {
-    let bars = document.getElementsByClassName('bar');
-    let pivotValue = array[end];
-    let pivotIndex = start;
-    bars[end].style.backgroundColor = "red"; // Pivot
-    
-    for (let i = start; i < end; i++) {
-        if (!isRunning) return;
-        bars[i].style.backgroundColor = "orange";
-        if (array[i] < pivotValue) {
-            await log(`Swapping ${array[i]} with ${array[pivotIndex]} (less than pivot ${pivotValue})`);
-            [array[i], array[pivotIndex]] = [array[pivotIndex], array[i]];
-            updateBars();
-            pivotIndex++;
-        }
-        await sleep();
-        bars[i].style.backgroundColor = "#2563eb";
-    }
-    [array[pivotIndex], array[end]] = [array[end], array[pivotIndex]];
-    updateBars();
-    return pivotIndex;
-}
-
-// --- BINARY SEARCH LOGIC ---
-async function binarySearch() {
-    let bars = document.getElementsByClassName('bar');
-    array.sort((a,b) => a-b); // Ensure sorted
-    updateBars();
-    
-    let target = array[Math.floor(Math.random() * array.length)];
-    await log(`Target: Looking for ${target}`);
-    
-    let low = 0, high = array.length - 1;
-    while (low <= high && isRunning) {
-        let mid = Math.floor((low + high) / 2);
-        bars[mid].style.backgroundColor = "orange";
-        await log(`Checking middle index ${mid} (Value: ${array[mid]})`);
-        await sleep();
-
-        if (array[mid] === target) {
-            bars[mid].style.backgroundColor = "#10b981";
-            await log(`Found ${target} at index ${mid}!`);
-            return;
-        } else if (array[mid] < target) {
-            await log(`${array[mid]} is too low. Moving right.`);
-            for(let i=low; i<=mid; i++) bars[i].style.opacity = "0.3";
-            low = mid + 1;
-        } else {
-            await log(`${array[mid]} is too high. Moving left.`);
-            for(let i=mid; i<=high; i++) bars[i].style.opacity = "0.3";
-            high = mid - 1;
+    if(currentAlgo === 'bubble') await bubbleSort();
+    if(currentAlgo === 'merge') await mergeSort();
+    if(currentAlgo === 'linear') {
+        const target = array[Math.floor(Math.random()*array.length)];
+        log(`Searching for ${target}`);
+        const bars = document.getElementsByClassName('bar');
+        for(let i=0; i<array.length; i++) {
+            if(!isRunning) return;
+            bars[i].style.background = "orange";
+            await sleep();
+            if(array[i] === target) {
+                bars[i].style.background = "#10b981";
+                return;
+            }
+            bars[i].style.background = "red";
         }
     }
 }
-
-// Initial Setup
-generateArray();
