@@ -3,57 +3,55 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AlgoViz Lab</title>
+    <title>AlgoViz Lab Pro</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div id="home-screen" class="screen">
+    <canvas id="bg-canvas"></canvas> <div id="home-screen" class="screen">
         <div class="hero">
             <h1>AlgoViz Lab</h1>
-            <p>Interactive Algorithm Visualization Web App</p>
+            <p>Master Computer Science through Visualization</p>
             <div class="menu-grid">
-                <button onclick="switchToLab('bubble')">Bubble Sort</button>
-                <button onclick="switchToLab('quick')">Quick Sort</button>
-                <button onclick="switchToLab('linear')">Linear Search</button>
-                <button onclick="switchToLab('binary')">Binary Search</button>
+                <button class="btn-card" onclick="switchToLab('bubble')">Bubble Sort</button>
+                <button class="btn-card" onclick="switchToLab('merge')">Merge Sort</button>
+                <button class="btn-card" onclick="switchToLab('quick')">Quick Sort</button>
+                <button class="btn-card" onclick="switchToLab('linear')">Linear Search</button>
+                <button class="btn-card" onclick="switchToLab('binary')">Binary Search</button>
+                <button class="btn-card" onclick="switchToLab('bfs')">Graph BFS</button>
+                <button class="btn-card" onclick="switchToLab('dfs')">Graph DFS</button>
             </div>
         </div>
     </div>
 
     <div id="lab-screen" class="screen hidden">
-        <nav>
-            <button onclick="showHome()" class="back-btn">← Back to Menu</button>
-            <h2 id="current-algo-name">Algorithm Name</h2>
+        <nav class="glass-nav">
+            <button onclick="showHome()">← Menu</button>
+            <h2 id="current-algo-name">LAB</h2>
         </nav>
 
         <div class="lab-layout">
             <aside class="sidebar">
-                <h3>Description</h3>
-                <p id="algo-description">Algorithm details go here.</p>
-                <hr>
-                <div class="stats">
-                    <p><strong>Time:</strong> <span id="time-comp">-</span></p>
-                    <p><strong>Space:</strong> <span id="space-comp">-</span></p>
+                <div class="desc-box">
+                    <h3>About</h3>
+                    <p id="algo-description"></p>
                 </div>
-                <hr>
-                <div class="controls">
-                    <button id="start-btn" onclick="runAlgorithm()">Start</button>
-                    <button id="stop-btn" onclick="stopAlgorithm()" class="danger-btn">Stop/Reset</button>
-                    <label>Speed</label>
-                    <input type="range" id="speed" min="10" max="450" value="250">
+                <div class="controls-box">
+                    <button id="start-btn" onclick="runAlgorithm()">▶ Start</button>
+                    <button id="stop-btn" onclick="stopAlgorithm()">⏹ Reset</button>
+                    <div class="slide-container">
+                        <label>Speed</label>
+                        <input type="range" id="speed" min="1" max="490" value="250">
+                    </div>
                 </div>
+                <div id="log-content" class="step-log"></div>
             </aside>
 
             <main class="viz-area">
-                <div id="container" class="container"></div>
-                <div class="step-log">
-                    <h3>Step-by-Step Log</h3>
-                    <div id="log-content">Waiting to start...</div>
-                </div>
+                <div id="array-container" class="container"></div>
+                <canvas id="graph-canvas" class="hidden"></canvas>
             </main>
         </div>
     </div>
-
     <script src="script.js"></script>
 </body>
 </html>
